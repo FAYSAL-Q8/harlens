@@ -764,7 +764,7 @@ function renderArchivesBar() {
   // "All Combined" option
   chips.push(`
     <div class="archive-chip ${activeArchiveId === 'ALL' ? 'active' : ''}" onclick="switchActiveArchive('ALL')">
-      <span>🔗 All Combined (${totalReqs})</span>
+      <span>All Combined (${totalReqs})</span>
     </div>
   `);
 
@@ -1593,7 +1593,7 @@ function renderPreviewTab(container) {
     if (parsedJson !== null) {
       container.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">
-          <span style="color:var(--primary);">💡 Click any value to copy</span>
+          <span style="color:var(--primary);">Click any value to copy</span>
           <button class="btn btn-sm btn-primary" onclick="setDetailTab('table')">View as Interactive Table ➔</button>
         </div>
       `;
@@ -1864,7 +1864,7 @@ function renderPayloadTab(container) {
   container.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);font-weight:600;">
       <span>Content-Type: ${escapeHtml(postData.mimeType || 'text/plain')}</span>
-      ${isJson ? '<span style="color:var(--primary);font-size:10px;">💡 Click any JSON value to copy</span>' : ''}
+      ${isJson ? '<span style="color:var(--primary);font-size:10px;">Click any JSON value to copy</span>' : ''}
     </div>
   `;
 
@@ -2215,7 +2215,7 @@ function renderRichTable(container, state, stateVarName) {
       <div class="merge-duplicates-group">
         <label class="col-checkbox-label" style="font-weight:700; color:var(--text-main); user-select:none; cursor:pointer;">
           <input type="checkbox" id="${stateVarName}MergeDupCheck" ${state.mergeDuplicates ? 'checked' : ''} onchange="toggleTableMergeDuplicates('${stateVarName}', this.checked)" />
-          <span>🔀 Merge Duplicates</span>
+          <span>Merge Duplicates</span>
         </label>
         
         ${state.mergeDuplicates ? `
@@ -2326,7 +2326,7 @@ function renderRichTable(container, state, stateVarName) {
                           ? `Merged Record #${origIdx + 1} (${mergedInfo.mergedCount} records merged by ${escapeHtml(state.mergeKeyCol)} = "${escapeHtml(mergedInfo.keyVal)}")`
                           : `Record Object #${origIdx + 1}`}
                       </span>
-                      <span style="font-size:10px;color:var(--text-dim);">💡 Click any JSON value to copy</span>
+                      <span style="font-size:10px;color:var(--text-dim);">Click any JSON value to copy</span>
                     </div>
                     <div class="json-view" style="max-height:280px;">${syntaxHighlightJson(mergedInfo && mergedInfo.rawItems.length === 1 ? mergedInfo.rawItems[0] : (mergedInfo?.rawItems || state.rawRecords[origIdx]))}</div>
                   </td>
