@@ -1773,3 +1773,195 @@ mark.code-match.current {
 
 
 
+
+
+/* ==========================================================================
+   All Input Values / IDOR & BOLA Scanner Modal
+   ========================================================================== */
+.idor-modal-card {
+  max-width: 1120px;
+  width: 96vw;
+}
+.idor-toolbar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.idor-search-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.idor-search-row .search-input {
+  flex: 1;
+  min-width: 220px;
+}
+.idor-filter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.idor-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.idor-split-body {
+  display: grid !important;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 12px;
+  padding: 12px !important;
+  overflow: hidden !important;
+}
+@media (max-width: 860px) {
+  .idor-split-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto !important;
+  }
+}
+.idor-values-pane, .idor-matches-pane {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-height: 300px;
+  max-height: 62vh;
+  overflow: hidden;
+}
+.idor-pane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.muted-xs {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.idor-values-list, .idor-matches-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.idor-value-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--input-bg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.idor-value-row:hover {
+  border-color: var(--primary);
+}
+.idor-value-row.selected {
+  border-color: var(--primary);
+  background: rgba(0, 229, 153, 0.08);
+}
+.idor-value-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.idor-value-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.idor-val-text {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  word-break: break-all;
+}
+.idor-badges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.idor-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+}
+.idor-tag.risk {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+}
+.idor-tag.src {
+  color: var(--primary);
+  border-color: rgba(0, 229, 153, 0.35);
+  background: rgba(0, 229, 153, 0.1);
+}
+.idor-attrs {
+  font-size: 11px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+.idor-match-card {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--input-bg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.idor-match-card:hover {
+  border-color: var(--primary);
+}
+.idor-match-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.idor-match-url {
+  flex: 1;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idor-match-hits {
+  font-size: 10.5px;
+  color: var(--primary);
+  word-break: break-all;
+}

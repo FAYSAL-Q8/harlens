@@ -536,6 +536,68 @@ function loadSampleHar() {
             headersSize: 115,
             bodySize: 420
           }
+        },
+        {
+          startedDateTime: '2026-11-17T10:00:01.240Z',
+          time: 88,
+          request: {
+            method: 'GET',
+            url: 'https://api.shop-demo.example/v1/orders/1002',
+            httpVersion: 'HTTP/2.0',
+            headers: [
+              { name: 'Accept', value: 'application/json' },
+              { name: 'X-Account-Id', value: 'ACCT-9001' }
+            ],
+            queryString: [],
+            headersSize: 165,
+            bodySize: 0
+          },
+          response: {
+            status: 200,
+            statusText: 'OK',
+            httpVersion: 'HTTP/2.0',
+            headers: [{ name: 'Content-Type', value: 'application/json' }],
+            content: {
+              size: 210,
+              mimeType: 'application/json',
+              text: JSON.stringify({ ordernumber: 1002, account_id: 'ACCT-9001', customer: 'Sara Johnson', status: 'shipped' })
+            },
+            headersSize: 115,
+            bodySize: 210
+          }
+        },
+        {
+          startedDateTime: '2026-11-17T10:00:01.490Z',
+          time: 105,
+          request: {
+            method: 'POST',
+            url: 'https://api.shop-demo.example/v1/orders/update',
+            httpVersion: 'HTTP/2.0',
+            headers: [
+              { name: 'Content-Type', value: 'application/json' },
+              { name: 'X-Account-Id', value: 'ACCT-9001' }
+            ],
+            queryString: [],
+            postData: {
+              mimeType: 'application/json',
+              text: JSON.stringify({ ordernumber: 1002, account_id: 'ACCT-9001', status: 'delivered' })
+            },
+            headersSize: 185,
+            bodySize: 68
+          },
+          response: {
+            status: 200,
+            statusText: 'OK',
+            httpVersion: 'HTTP/2.0',
+            headers: [{ name: 'Content-Type', value: 'application/json' }],
+            content: {
+              size: 92,
+              mimeType: 'application/json',
+              text: JSON.stringify({ updated: true, ordernumber: 1002 })
+            },
+            headersSize: 110,
+            bodySize: 92
+          }
         }
       ]
     }
@@ -744,11 +806,14 @@ function syncActiveArchive() {
   if (seoSec) seoSec.style.display = 'none';
   document.getElementById('harViewerContent').style.display = 'flex';
   document.getElementById('combinerNavBtn').style.display = 'inline-flex';
+  const idorBtn = document.getElementById('inputValuesNavBtn');
+  if (idorBtn) idorBtn.style.display = 'inline-flex';
 
   renderArchivesBar();
   updateArchiveLabel();
   updateRestoreButton();
   updatePreparedPathsBadge();
+  updateInputValuesBadge();
   updateMetrics();
   renderCurrentView();
 }
@@ -819,11 +884,17 @@ function clearAllArchives() {
   if (seoSec) seoSec.style.display = 'block';
   document.getElementById('harViewerContent').style.display = 'none';
   document.getElementById('combinerNavBtn').style.display = 'none';
+  const idorBtn = document.getElementById('inputValuesNavBtn');
+  if (idorBtn) idorBtn.style.display = 'none';
+  idorSelectedValues.clear();
+  idorCustomValue = '';
   updateRestoreButton();
   updatePreparedPathsBadge();
+  updateInputValuesBadge();
   closeDetailModal();
   closeCombinerModal();
   closeSelectedTableModal();
+  closeInputValuesModal();
   Native.vibrate(20);
 }
 
@@ -1287,12 +1358,16 @@ function getEntryIconHtml(e) {
   return `<div class="req-type-icon req-icon-${e.type}" title="${e.type.toUpperCase()} file">${label}</div>`;
 }
 
+function getStatusClass(status) {
+  if (status >= 200 && status < 300) return 'status-2xx';
+  if (status >= 300 && status < 400) return 'status-3xx';
+  if (status >= 400 && status < 500) return 'status-4xx';
+  if (status >= 500) return 'status-5xx';
+  return 'status-0';
+}
+
 function createRequestRowHtml(e) {
-  let statusClass = 'status-0';
-  if (e.status >= 200 && e.status < 300) statusClass = 'status-2xx';
-  else if (e.status >= 300 && e.status < 400) statusClass = 'status-3xx';
-  else if (e.status >= 400 && e.status < 500) statusClass = 'status-4xx';
-  else if (e.status >= 500) statusClass = 'status-5xx';
+  const statusClass = getStatusClass(e.status);
 
   const iconHtml = getEntryIconHtml(e);
   const archiveTag = importedArchives.length > 1
@@ -3175,3 +3250,399 @@ function escapeHtml(str) {
     '"': '&quot;'
   }[tag] || tag));
 }
+
+
+// ============================================================================
+// All Input Values — IDOR / BOLA Scanner
+// ============================================================================
+let idorScannedValues = [];
+let idorSelectedValues = new Set();
+let idorSourceFilter = 'ALL';
+let idorCustomValue = '';
+
+const IDOR_STANDARD_HEADERS = new Set([
+  'accept', 'accept-encoding', 'accept-language', 'cache-control', 'connection',
+  'content-length', 'content-type', 'dnt', 'host', 'origin', 'pragma', 'priority',
+  'referer', 'sec-ch-ua', 'sec-ch-ua-mobile', 'sec-ch-ua-platform',
+  'sec-fetch-dest', 'sec-fetch-mode', 'sec-fetch-site', 'sec-fetch-user',
+  'upgrade-insecure-requests', 'user-agent', 'te', 'if-modified-since', 'if-none-match'
+]);
+
+const IDOR_KEY_HINT_RE = /(id|num|number|order|acct|account|user|uid|uuid|cust|customer|profile|token|key|session|org|tenant|project|doc|file|ref|code|invoice|ticket)/i;
+const IDOR_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const IDOR_HEX24_RE = /^[0-9a-f]{24}$/i;
+const IDOR_NUMERIC_RE = /^\d+$/;
+const IDOR_ALNUM_ID_RE = /^(?=.*\d)[A-Za-z0-9_-]{3,48}$/;
+const STATIC_SEGMENT_EXT_RE = /\.(js|css|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|map|html)$/i;
+
+function classifyInputValue(val, attrName) {
+  const s = String(val || '').trim();
+  if (IDOR_UUID_RE.test(s)) return { type: 'UUID', isIdor: true };
+  if (IDOR_HEX24_RE.test(s)) return { type: 'ObjectId', isIdor: true };
+  if (IDOR_NUMERIC_RE.test(s)) return { type: 'Numeric ID', isIdor: true };
+  if (IDOR_ALNUM_ID_RE.test(s) && !/^v\d+$/i.test(s)) return { type: 'Alnum ID', isIdor: true };
+  if (attrName && IDOR_KEY_HINT_RE.test(attrName)) return { type: 'Key/Token', isIdor: true };
+  return { type: 'String', isIdor: false };
+}
+
+function isDynamicPathSegment(seg) {
+  if (!seg || seg.length > 128) return false;
+  if (/^v\d+$/i.test(seg) || STATIC_SEGMENT_EXT_RE.test(seg)) return false;
+  return (
+    IDOR_NUMERIC_RE.test(seg) ||
+    IDOR_UUID_RE.test(seg) ||
+    IDOR_HEX24_RE.test(seg) ||
+    IDOR_ALNUM_ID_RE.test(seg)
+  );
+}
+
+function flattenInputObject(obj, prefix, out) {
+  if (obj === null || obj === undefined) return;
+  if (Array.isArray(obj)) {
+    obj.forEach((item, idx) => flattenInputObject(item, `${prefix}[${idx}]`, out));
+    return;
+  }
+  if (typeof obj === 'object') {
+    Object.keys(obj).forEach(k => {
+      const nextKey = prefix ? `${prefix}.${k}` : k;
+      flattenInputObject(obj[k], nextKey, out);
+    });
+    return;
+  }
+  const strVal = String(obj).trim();
+  if (strVal !== '' && strVal.length <= 256) {
+    out.push({ attr: prefix || 'body', value: strVal });
+  }
+}
+
+function extractBodyInputs(postData) {
+  const results = [];
+  if (!postData) return results;
+
+  if (Array.isArray(postData.params) && postData.params.length) {
+    postData.params.forEach(p => {
+      if (p.value !== undefined && String(p.value).trim() !== '') {
+        results.push({ attr: p.name || 'param', value: String(p.value).trim() });
+      }
+    });
+  }
+
+  const text = (postData.text || '').trim();
+  if (!text) return results;
+
+  const mime = (postData.mimeType || '').toLowerCase();
+  if (mime.includes('json') || text.startsWith('{') || text.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(text);
+      flattenInputObject(parsed, '', results);
+      return results;
+    } catch {}
+  }
+
+  if (mime.includes('x-www-form-urlencoded') || (!text.includes('\n') && text.includes('='))) {
+    try {
+      const params = new URLSearchParams(text);
+      for (const [k, v] of params.entries()) {
+        if (v.trim() !== '') results.push({ attr: k, value: v.trim() });
+      }
+      if (results.length) return results;
+    } catch {}
+  }
+
+  // Fallback for multipart or key=value / key: value text bodies
+  const kvRegex = /(?:name="([^"]+)"[\r\n]+\s*([^\r\n-]+)|"([A-Za-z0-9_.-]+)"\s*:\s*"?([^",\r\n}]+)"?)/g;
+  let m;
+  while ((m = kvRegex.exec(text)) !== null) {
+    const k = m[1] || m[3];
+    const v = (m[2] || m[4] || '').trim();
+    if (k && v && v.length <= 256) results.push({ attr: k, value: v });
+  }
+  return results;
+}
+
+function scanAllInputValues(entries, includeStdHeaders) {
+  const map = new Map();
+
+  const record = (value, source, attr, entry) => {
+    const val = String(value || '').trim();
+    if (!val || val.length > 256) return;
+    let item = map.get(val);
+    if (!item) {
+      const cls = classifyInputValue(val, attr);
+      item = {
+        value: val,
+        type: cls.type,
+        isIdor: cls.isIdor,
+        sources: new Set(),
+        attrs: new Set(),
+        entryHits: new Map()
+      };
+      map.set(val, item);
+    } else if (!item.isIdor && IDOR_KEY_HINT_RE.test(attr)) {
+      item.isIdor = true;
+    }
+    item.sources.add(source);
+    item.attrs.add(`${source.toLowerCase()}:${attr}`);
+    if (!item.entryHits.has(entry.id)) {
+      item.entryHits.set(entry.id, { entry, locations: new Set() });
+    }
+    item.entryHits.get(entry.id).locations.add(`${source} (${attr})`);
+  };
+
+  entries.forEach(entry => {
+    const req = entry.request || {};
+
+    // 1. URL Path segments
+    const segs = (entry.rawPathname || '').split('/').filter(Boolean);
+    if (segs.length) {
+      const templated = '/' + segs.map(s => (isDynamicPathSegment(s) ? '{id}' : s)).join('/');
+      segs.forEach((seg, idx) => {
+        let decoded = seg;
+        try { decoded = decodeURIComponent(seg); } catch {}
+        if (isDynamicPathSegment(decoded)) {
+          record(decoded, 'Path', `${templated} [seg ${idx + 1}]`, entry);
+        }
+      });
+    }
+
+    // 2. Query string parameters
+    if (Array.isArray(req.queryString)) {
+      req.queryString.forEach(q => {
+        if (q.value !== undefined && String(q.value).trim() !== '') {
+          record(q.value, 'Query', q.name || 'query', entry);
+        }
+      });
+    }
+
+    // 3. Request body (JSON, form-urlencoded, multipart, raw)
+    extractBodyInputs(req.postData).forEach(b => {
+      record(b.value, 'Body', b.attr, entry);
+    });
+
+    // 4. Request headers & cookies
+    if (Array.isArray(req.headers)) {
+      req.headers.forEach(h => {
+        const hName = (h.name || '').trim();
+        const hLower = hName.toLowerCase();
+        if (!hName || !h.value) return;
+        if (!includeStdHeaders && IDOR_STANDARD_HEADERS.has(hLower)) return;
+
+        if (hLower === 'cookie') {
+          h.value.split(';').forEach(pair => {
+            const eq = pair.indexOf('=');
+            if (eq > 0) {
+              const ck = pair.slice(0, eq).trim();
+              const cv = pair.slice(eq + 1).trim();
+              if (cv) record(cv, 'Header', `cookie:${ck}`, entry);
+            }
+          });
+        } else {
+          record(h.value, 'Header', hName, entry);
+        }
+      });
+    }
+  });
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.isIdor !== b.isIdor) return a.isIdor ? -1 : 1;
+    if (b.entryHits.size !== a.entryHits.size) return b.entryHits.size - a.entryHits.size;
+    return a.value.localeCompare(b.value);
+  });
+}
+
+function updateInputValuesBadge() {
+  const badge = document.getElementById('inputValuesCountBadge');
+  if (!badge) return;
+  const active = harEntries.filter(e => !deletedIds.has(e.id));
+  const includeStd = !!document.getElementById('idorIncludeStdHeaders')?.checked;
+  idorScannedValues = scanAllInputValues(active, includeStd);
+  badge.textContent = String(idorScannedValues.length);
+}
+
+function openInputValuesModal() {
+  refreshInputValuesScan();
+  const modal = document.getElementById('inputValuesModal');
+  if (modal) modal.style.display = 'flex';
+  const input = document.getElementById('idorSearchInput');
+  if (input) input.focus();
+}
+
+function closeInputValuesModal() {
+  const modal = document.getElementById('inputValuesModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function refreshInputValuesScan() {
+  const active = harEntries.filter(e => !deletedIds.has(e.id));
+  const includeStd = !!document.getElementById('idorIncludeStdHeaders')?.checked;
+  idorScannedValues = scanAllInputValues(active, includeStd);
+  const badge = document.getElementById('inputValuesCountBadge');
+  if (badge) badge.textContent = String(idorScannedValues.length);
+  renderInputValuesList();
+  renderIdorMatches();
+}
+
+function setIdorSourceFilter(src) {
+  idorSourceFilter = src;
+  document.querySelectorAll('#idorSourcePills .cat-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.source === src);
+  });
+  renderInputValuesList();
+}
+
+function onIdorSearchInput() {
+  const q = (document.getElementById('idorSearchInput')?.value || '').trim();
+  idorCustomValue = q;
+  renderInputValuesList();
+  renderIdorMatches();
+}
+
+function applyCustomIdorValue() {
+  const q = (document.getElementById('idorSearchInput')?.value || '').trim();
+  if (!q) {
+    Native.toast('Enter a value to scan across requests');
+    return;
+  }
+  idorCustomValue = q;
+  renderIdorMatches();
+}
+
+function clearIdorSelection() {
+  idorSelectedValues.clear();
+  idorCustomValue = '';
+  const input = document.getElementById('idorSearchInput');
+  if (input) input.value = '';
+  renderInputValuesList();
+  renderIdorMatches();
+}
+
+function toggleIdorValue(encodedVal) {
+  const val = decodeURIComponent(encodedVal);
+  if (idorSelectedValues.has(val)) idorSelectedValues.delete(val);
+  else idorSelectedValues.add(val);
+  renderInputValuesList();
+  renderIdorMatches();
+}
+
+function renderInputValuesList() {
+  const container = document.getElementById('idorValuesList');
+  const summary = document.getElementById('idorValuesSummary');
+  if (!container) return;
+
+  const q = (document.getElementById('idorSearchInput')?.value || '').trim().toLowerCase();
+  const filtered = idorScannedValues.filter(item => {
+    if (idorSourceFilter === 'IDOR' && !item.isIdor) return false;
+    if (idorSourceFilter !== 'ALL' && idorSourceFilter !== 'IDOR' && !item.sources.has(idorSourceFilter)) return false;
+    if (q) {
+      const attrStr = Array.from(item.attrs).join(' ').toLowerCase();
+      if (!item.value.toLowerCase().includes(q) && !attrStr.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (summary) summary.textContent = `${filtered.length} values (${idorSelectedValues.size} selected)`;
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">No scanned input values match "${escapeHtml(q)}". Click "Scan Custom Value" to search raw payloads &amp; responses.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.slice(0, 300).map(item => {
+    const selected = idorSelectedValues.has(item.value);
+    const enc = encodeURIComponent(item.value);
+    const srcs = Array.from(item.sources).map(s => `<span class="idor-tag src">${escapeHtml(s)}</span>`).join('');
+    const attrsPreview = Array.from(item.attrs).slice(0, 4).join(', ');
+    return `
+      <div class="idor-value-row ${selected ? 'selected' : ''}" onclick="toggleIdorValue('${enc}')">
+        <input type="checkbox" ${selected ? 'checked' : ''} onclick="event.stopPropagation(); toggleIdorValue('${enc}')" />
+        <div class="idor-value-main">
+          <div class="idor-value-top">
+            <span class="idor-val-text">${escapeHtml(item.value)}</span>
+            <span class="badge badge-primary" style="font-size:10px;">${item.entryHits.size} req</span>
+          </div>
+          <div class="idor-badges">
+            ${item.isIdor ? `<span class="idor-tag risk">${escapeHtml(item.type)}</span>` : `<span class="idor-tag">${escapeHtml(item.type)}</span>`}
+            ${srcs}
+          </div>
+          <div class="idor-attrs">${escapeHtml(attrsPreview)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderIdorMatches() {
+  const container = document.getElementById('idorMatchesList');
+  const summary = document.getElementById('idorMatchesSummary');
+  if (!container) return;
+
+  const active = harEntries.filter(e => !deletedIds.has(e.id));
+  const selected = Array.from(idorSelectedValues);
+  const mode = document.getElementById('idorMatchMode')?.value || 'ANY';
+
+  if (!selected.length && !idorCustomValue) {
+    if (summary) summary.textContent = 'Select value(s) or enter a custom value';
+    container.innerHTML = `<div class="empty-state">Select one or more input values on the left—or type any custom value above—to list every matching request.</div>`;
+    return;
+  }
+
+  const targetValues = selected.length ? selected : [idorCustomValue];
+  const isCustomOnly = !selected.length && !!idorCustomValue;
+  const scannedByVal = new Map(idorScannedValues.map(v => [v.value, v]));
+
+  const matched = [];
+  active.forEach(entry => {
+    const hitDetails = [];
+    let matchedCount = 0;
+
+    targetValues.forEach(val => {
+      const scanned = scannedByVal.get(val);
+      const scannedHit = scanned?.entryHits.get(entry.id);
+      if (scannedHit) {
+        matchedCount++;
+        hitDetails.push(`${val} in ${Array.from(scannedHit.locations).join(', ')}`);
+      } else {
+        const needle = normalizeText(val);
+        if (needle && entry.searchCorpus.includes(needle)) {
+          matchedCount++;
+          hitDetails.push(`"${val}" matched in request/response`);
+        }
+      }
+    });
+
+    const passes = isCustomOnly
+      ? matchedCount > 0
+      : (mode === 'ALL' ? matchedCount === targetValues.length : matchedCount > 0);
+
+    if (passes) matched.push({ entry, hitDetails });
+  });
+
+  if (summary) {
+    summary.textContent = isCustomOnly
+      ? `${matched.length} request(s) matching "${idorCustomValue}"`
+      : `${matched.length} request(s) matching ${mode} of ${selected.length} selected`;
+  }
+
+  if (!matched.length) {
+    container.innerHTML = `<div class="empty-state">No requests contain the selected/custom value(s).</div>`;
+    return;
+  }
+
+  container.innerHTML = matched.map(({ entry, hitDetails }) => {
+    const statusClass = getStatusClass(entry.status);
+    return `
+      <div class="idor-match-card" onclick="openDetail('${escapeHtmlAttr(entry.id)}')">
+        <div class="idor-match-top">
+          <span class="method-tag method-${escapeHtml(entry.method)}">${escapeHtml(entry.method)}</span>
+          <span class="status-tag ${statusClass}">${entry.status}</span>
+          <span class="idor-match-url" title="${escapeHtmlAttr(entry.url)}">${escapeHtml(entry.host + entry.pathname)}</span>
+        </div>
+        <div class="idor-match-hits">${escapeHtml(hitDetails.join(' | '))}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeInputValuesModal();
+});

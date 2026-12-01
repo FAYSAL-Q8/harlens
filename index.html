@@ -8,8 +8,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HarLens - Advanced Multi-Archive HTTP Analyzer & Viewer</title>
-  <meta name="description" content="High-performance, offline-first multi-archive HTTP Archive (HAR) analyzer for API testing, web security auditing, and network traffic forensics. Features Arabic/Unicode deep search, JSON table unrolling, and client-side XLSX export." />
-  <meta name="keywords" content="har viewer, har analyzer, http archive, api testing, web security, traffic forensics, network traffic inspector, har to excel, json table unroller, merge har files, arabic har search, offline har tool" />
+  <meta name="description" content="High-performance, offline-first multi-archive HTTP Archive (HAR) analyzer for API testing, web security auditing, IDOR/BOLA scanning, and network traffic forensics. Features Arabic/Unicode deep search, JSON table unrolling, and client-side XLSX export." />
+  <meta name="keywords" content="har viewer, har analyzer, http archive, api testing, web security, idor scanner, bola scanner, traffic forensics, network traffic inspector, har to excel, json table unroller, merge har files, offline har tool" />
   <meta name="author" content="Faysal Alibrahim" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://harlens.vercel.app/" />
@@ -96,6 +96,9 @@
         </button>
         <button class="btn btn-sm" id="combinerNavBtn" style="display:none;" onclick="openCombinerModal()" title="View prepared path tables or combine requests">
           Path Tables (<span id="preparedPathsCountBadge">0</span>)
+        </button>
+        <button class="btn btn-sm" id="inputValuesNavBtn" style="display:none;" onclick="openInputValuesModal()" title="Scan all input values across paths, queries, bodies, and headers for IDOR / BOLA analysis">
+          IDOR / BOLA Scanner (<span id="inputValuesCountBadge">0</span>)
         </button>
         <button id="themeToggleBtn" class="theme-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
           <span id="themeIcon">
@@ -407,6 +410,63 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=2.1.0"></script>
+  <!-- All Input Values / IDOR & BOLA Scanner Modal -->
+  <div id="inputValuesModal" class="detail-modal" onclick="if(event.target === this) closeInputValuesModal()">
+    <div class="detail-card idor-modal-card">
+      <div class="detail-header">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="badge badge-primary">Security</span>
+          <span style="font-weight:700;font-size:13px;">All Input Values — IDOR / BOLA Scanner</span>
+        </div>
+        <button class="btn btn-sm" onclick="closeInputValuesModal()">✕ Close</button>
+      </div>
+
+      <div class="idor-toolbar">
+        <div class="idor-search-row">
+          <input type="search" id="idorSearchInput" class="search-input" placeholder="Filter values or enter a custom value (e.g. 1002, ORD-1001, ACCT-9001)..." oninput="onIdorSearchInput()" />
+          <button type="button" class="btn btn-sm btn-primary" onclick="applyCustomIdorValue()">Scan Custom Value</button>
+          <button type="button" class="btn btn-sm" onclick="clearIdorSelection()">Clear Selection</button>
+        </div>
+
+        <div class="idor-filter-row">
+          <div class="category-pills" id="idorSourcePills">
+            <button type="button" class="cat-pill active" data-source="ALL" onclick="setIdorSourceFilter('ALL')">All Sources</button>
+            <button type="button" class="cat-pill" data-source="IDOR" onclick="setIdorSourceFilter('IDOR')">IDOR Candidates</button>
+            <button type="button" class="cat-pill" data-source="Path" onclick="setIdorSourceFilter('Path')">Path</button>
+            <button type="button" class="cat-pill" data-source="Query" onclick="setIdorSourceFilter('Query')">Query</button>
+            <button type="button" class="cat-pill" data-source="Body" onclick="setIdorSourceFilter('Body')">Body</button>
+            <button type="button" class="cat-pill" data-source="Header" onclick="setIdorSourceFilter('Header')">Header</button>
+          </div>
+          <label class="idor-toggle-label">
+            <input type="checkbox" id="idorIncludeStdHeaders" onchange="refreshInputValuesScan()" />
+            <span>Include standard headers</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="detail-body idor-split-body">
+        <div class="idor-values-pane">
+          <div class="idor-pane-head">
+            <span id="idorValuesSummary">0 unique values</span>
+            <span class="muted-xs">Select values to correlate requests</span>
+          </div>
+          <div id="idorValuesList" class="idor-values-list"></div>
+        </div>
+
+        <div class="idor-matches-pane">
+          <div class="idor-pane-head">
+            <span id="idorMatchesSummary">Select value(s) or enter a custom value</span>
+            <select id="idorMatchMode" class="filter-select" style="padding:2px 6px;font-size:11px;" onchange="renderIdorMatches()">
+              <option value="ANY">Match ANY selected</option>
+              <option value="ALL">Match ALL selected</option>
+            </select>
+          </div>
+          <div id="idorMatchesList" class="idor-matches-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js?v=2.2.0"></script>
 </body>
 </html>

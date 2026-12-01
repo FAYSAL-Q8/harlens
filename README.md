@@ -51,6 +51,12 @@ Gain immediate structural visibility over multi-domain microservice architecture
 
 ---
 
+### 6. All Input Values — IDOR / BOLA Scanner
+Automatically extract and classify every input identifier across **URL path segments** (e.g., `/v1/orders/1002` → `1002`), **query parameters**, **JSON / form / raw request bodies** (e.g., `ordernumber: 1002`), and **request headers & cookies** (e.g., `X-Account-Id: ACCT-9001`). Select one or multiple values—or type any custom value—to instantly correlate every request where that identifier appears.
+![IDOR / BOLA Scanner](assets/screenshots/demo-idor-scanner.png)
+
+---
+
 ## Core Features Summary
 
 - **Multi-Archive Ingestion & Merging**: Load multiple `.har`, `.json`, or raw HTTP logs concurrently. Toggle between individual archives or analyze a unified cross-archive timeline.
@@ -59,6 +65,7 @@ Gain immediate structural visibility over multi-domain microservice architecture
 - **JSON Table Unroller with Smart Duplicate Merging**: Flatten JSON records into interactive tables with automatic candidate key detection.
 - **Zero-Dependency XLSX & CSV Export**: Export analyzed tables directly into native Microsoft Excel (`.xlsx` SpreadsheetML) or UTF-8 CSV entirely client-side.
 - **Hierarchical Tree Diagram**: Visual domain-and-route diagram providing instant architectural visibility of endpoint topologies.
+- **All Input Values (IDOR / BOLA Scanner)**: Scan URL paths, query strings, JSON/form/raw bodies, and headers/cookies to extract object IDs, UUIDs, and tokens; multi-select or enter custom values to correlate all matching requests.
 - **Strict Client-Side Privacy**: Runs 100% locally in modern browsers. Zero telemetry, zero external network requests, zero data collection.
 
 ---
